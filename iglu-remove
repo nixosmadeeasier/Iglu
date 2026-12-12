@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# IGLU - remove a package installed through Nix or Flatpak.
+set -uo pipefail
+# shellcheck source=iglu-common.sh
+source "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/iglu-common.sh" || exit 1
+
+# Candidates: parallel arrays with kind, identifier, scope and lower-case label.
+KINDS=() IDS=() SCOPES=()
+SIMILAR=()
+
+# add_candidate <kind> <id> <scope> <exact: 0|1>
+add_candidate() {
+  if (( $4 )); then
+    KINDS+=("$1") IDS+=("$2") SCOPES+=("$3")
+  fi
+}
+
+collect_nix() {
+  local want=${PKG,,} name path exact
+  have nix || return 0
+  nh_profile_elements >"$TMP_DIR/elements" || { err list_fail; return 0; }
+  while IFS=$'\t' read -r name path; do
+    [[ -n $name ]] || continue
+    exact=0
+    if [[ ${name,,} == "$want" || ${path,,} == *".$want" ]]; then
+      exact=1
+    elif [[ ${name,,} == "$want"-* && ${name:${#want}+1} =~ ^[0-9]+$ ]]; then
+      exact=1
+    elif [[ ${name,,} == *"$want"* ]]; then
+      SIMILAR+=("$name")
+    fi
+    add_candidate nix "$name" '' "$exact"
+  done <"$TMP_DIR/elements"
+}
+
+collect_flatpak() {
+  local want=${PKG,,} line id name scope last exact
+  have flatpak || return 0
+  while IFS= read -r line; do
+    [[ $line == *$'\t'* ]] || continue
+    IFS=$'\t' read -r id name scope <<<"$line"
+    last=${id##*.}
+    exact=0
+    if [[ ${id,,} == "$want" || ${last,,} == "$want" || ${name,,} == "$want" ]]; then
+      exact=1
+    elif [[ ${id,,} == *"$want"* || ${name,,} == *"$want"* ]]; then
+      SIMILAR+=("$id")
+    fi
+    add_candidate flatpak "$id" "${line##*$'\t'}" "$exact"
+  done < <(flatpak list --app --columns=application,name,installation 2>/dev/null)
+}
+
+remove_candidate() {
+  local i=$1 id=${IDS[$1]} flag=()
+  say removing "$id"
+  if [[ ${KINDS[i]} == nix ]]; then
+    nh_profile remove "$id" || die remove_fail "$id"
+    if [[ -f $UNFREE_FILE ]]; then
+      grep -vxF -- "$id" "$UNFREE_FILE" >"$TMP_DIR/unfree" || true
+      cp -- "$TMP_DIR/unfree" "$UNFREE_FILE"
+    fi
+  else
+    case ${SCOPES[i]} in
+      user) flag=(--user) ;;
+      system) flag=(--system) ;;
+    esac
+    flatpak uninstall "${flag[@]}" -y "$id" || die remove_fail "$id"
+  fi
+  say removed "$id"
+}
+
+main() {
+  nh_init
+  nh_get_package usage_remove "$@"
+  have nix || have flatpak || die no_tools
+
+  collect_nix
+  collect_flatpak
+
+  if (( ${#IDS[@]} == 0 )); then
+    err not_installed "$PKG"
+    if (( ${#SIMILAR[@]} )); then
+      err similar
+      printf '  %s\n' "${SIMILAR[@]}" >&2
+    fi
+    exit 1
+  fi
+
+  local i
+  say package "$PKG"
+  for i in "${!IDS[@]}"; do
+    printf '  [%d] %-8s %s\n' "$((i + 1))" "${KINDS[i]}" "${IDS[i]}"
+  done
+  printf '  [0] %s\n' "${M[cancel]}"
+  nh_choose "${#IDS[@]}" || { say cancelled; exit 0; }
+  remove_candidate "$((CHOICE - 1))"
+}
+
+main "$@"

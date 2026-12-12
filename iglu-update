@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# IGLU - update every package from the 6 repositories.
+set -uo pipefail
+# shellcheck source=iglu-common.sh
+source "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/iglu-common.sh" || exit 1
+
+upgrade_one() {
+  local name=$1
+  say upd_one "$name"
+  if nh_is_unfree "$name"; then
+    NIXPKGS_ALLOW_UNFREE=1 nh_profile upgrade --impure --refresh "$name"
+  else
+    nh_profile upgrade --refresh "$name"
+  fi
+}
+
+# Upgrades everything at once; on failure, one by one so that a single broken
+# package does not block the others.
+update_nix() {
+  local name path failed=0
+  say upd_nix
+  if [[ ! -s $UNFREE_FILE ]]; then
+    if [[ ${NIXPKGS_ALLOW_UNFREE:-} == 1 ]]; then
+      nh_profile upgrade --impure --refresh --all && return 0
+    else
+      nh_profile upgrade --refresh --all && return 0
+    fi
+  fi
+  nh_profile_elements >"$TMP_DIR/elements" || { err list_fail; return 1; }
+  while IFS=$'\t' read -r name path; do
+    [[ -n $name ]] || continue
+    upgrade_one "$name" </dev/null || { err upd_fail "$name"; failed=1; }
+  done <"$TMP_DIR/elements"
+  return "$failed"
+}
+
+main() {
+  nh_init
+  case ${1:-} in
+    -h|--help) say usage_update; exit 0 ;;
+    -V|--version) nh_version; exit 0 ;;
+    ?*) err usage_update; exit 2 ;;
+  esac
+  have nix || have flatpak || die no_tools
+
+  local failed=0
+  if have nix; then
+    update_nix || failed=1
+  else
+    say skip "${M[no_nix]}"
+  fi
+
+  if have flatpak; then
+    say upd_flat
+    flatpak update -y || failed=1
+  else
+    say skip "${M[no_flatpak]}"
+  fi
+
+  (( failed )) && die upd_partial
+  say upd_ok
+}
+
+main "$@"

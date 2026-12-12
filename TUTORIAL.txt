@@ -1,0 +1,95 @@
+ _____ ____ _     _   _
+|_   _/ ___| |   | | | |
+  | || |  _| |   | | | |
+  | || |_| | |___| |_| |
+  |_| \____|_____|\___/
+
+          I G L U !
+       v1.0 — Mycelia
+
+  IGLU! v1.0 — Mycelia
+  PORTUGUÊS | ENGLISH | РУССКИЙ (6 REPOSITÓRIOS)
+================================================================================
+
+[PT-BR] PORTUGUÊS
+1. Instalação (sem chmod e sem sudo):
+   bash iglu-install.sh
+   Depois abra um novo terminal.
+2. Os 6 Repositórios Integrados (os nomes são apenas apelidos):
+   1. apt     -> NixOS Oficial (nixpkgs do sistema)
+   2. dnf     -> NixOS Stable Release (nixos-24.11, SEM SUPORTE desde 06/2025)
+   3. pacman  -> Comunidade Nix (NUR, código de terceiros)
+   4. yay     -> Nixpkgs Master (bleeding-edge, pode compilar)
+   5. paru    -> NixOS Unstable (versões recentes)
+   6. flathub -> Flathub Oficial (Flatpak)
+3. Comandos:
+   iglu-install <pacote> -> Busca nos 6 repos e pergunta qual deseja instalar
+   iglu-update           -> Atualiza tudo o que foi instalado (Nix e Flatpak)
+   iglu-remove <pacote>  -> Remove o pacote
+4. Exemplo:
+   iglu-install hello      (digite o número do repositório; 0 cancela)
+   iglu-update
+   iglu-remove hello       (digite o número do item; 0 cancela)
+5. Problemas comuns:
+   "command not found"      -> abra um novo terminal
+   "indisponivel (erro)"    -> sem rede, limite do GitHub ou falta nix/flatpak;
+                               escolha o número para ver o detalhe
+   Pacote não encontrado    -> nix search nixpkgs <termo>
+   Trocar o repo "dnf"      -> export NIXHUB_REF_DNF=github:NixOS/nixpkgs/nixos-26.11
+
+--------------------------------------------------------------------------------
+
+[EN] ENGLISH
+1. Installation (no chmod, no sudo):
+   bash iglu-install.sh
+   Then open a new terminal.
+2. The 6 Integrated Repositories (the names are only aliases):
+   1. apt     -> Official NixOS (system nixpkgs)
+   2. dnf     -> NixOS Stable Release (nixos-24.11, UNSUPPORTED since 06/2025)
+   3. pacman  -> Nix Community (NUR, third-party code)
+   4. yay     -> Nixpkgs Master (bleeding-edge, may build from source)
+   5. paru    -> NixOS Unstable (latest releases)
+   6. flathub -> Official Flathub (Flatpak)
+3. Commands:
+   iglu-install <pkg>    -> Searches all 6 repos and asks which one to install
+   iglu-update           -> Updates everything installed (Nix and Flatpak)
+   iglu-remove <pkg>     -> Removes the package
+4. Example:
+   iglu-install hello      (type the repository number; 0 cancels)
+   iglu-update
+   iglu-remove hello       (type the item number; 0 cancels)
+5. Troubleshooting:
+   "command not found"      -> open a new terminal
+   "unavailable (error)"    -> no network, GitHub rate limit or nix/flatpak
+                               missing; pick the number to see the detail
+   Package not found        -> nix search nixpkgs <term>
+   Change the "dnf" repo    -> export NIXHUB_REF_DNF=github:NixOS/nixpkgs/nixos-26.11
+
+--------------------------------------------------------------------------------
+
+[RU] РУССКИЙ
+1. Установка (без chmod и sudo):
+   bash iglu-install.sh
+   Затем откройте новый терминал.
+2. 6 интегрированных репозиториев (названия - только псевдонимы):
+   1. apt     -> Официальный NixOS (системный nixpkgs)
+   2. dnf     -> NixOS Stable Release (nixos-24.11, БЕЗ ПОДДЕРЖКИ с 06/2025)
+   3. pacman  -> Сообщество Nix (NUR, сторонний код)
+   4. yay     -> Nixpkgs Master (bleeding-edge, возможна сборка)
+   5. paru    -> NixOS Unstable (свежие версии)
+   6. flathub -> Официальный Flathub (Flatpak)
+3. Команды:
+   iglu-install <пакет>  -> Поиск по 6 репозиториям с выбором установки
+   iglu-update           -> Обновление всего установленного (Nix и Flatpak)
+   iglu-remove <пакет>   -> Удаление пакета
+4. Пример:
+   iglu-install hello      (введите номер репозитория; 0 - отмена)
+   iglu-update
+   iglu-remove hello       (введите номер пункта; 0 - отмена)
+5. Частые проблемы:
+   "command not found"      -> откройте новый терминал
+   "nedostupen (oshibka)"   -> нет сети, лимит GitHub или нет nix/flatpak;
+                               выберите номер, чтобы увидеть подробности
+   Пакет не найден          -> nix search nixpkgs <слово>
+   Заменить репозиторий dnf -> export NIXHUB_REF_DNF=github:NixOS/nixpkgs/nixos-26.11
+================================================================================
